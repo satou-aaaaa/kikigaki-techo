@@ -185,10 +185,25 @@
   }
   function dailyTags(date) { return dailyIds(date).map((id, i) => `${id}|${date}:d${i}`); }
   // 上級の3問：むずかしいから、分野を1つずつ（今日の5問と重ねない）
-  function hardTags(date) {
+  // 2027-03-07 から：きのうの上級に出た正体も避ける（上級が前の日と同じ種類になりすぎない。それより前の日は変えない。
+  // qa/daily-snapshot.json が 2027-03-06 までを決めているため、その次の日から）
+  const HARD_FROM = "2027-03-07", HMEMO = new Map();
+  function hardRaw(date, avoid) {
     const dd = dailyTags(date).map((t) => t.split("|")[0]), R = rng(seedOf("hard:" + date));
-    return ["y", "j", "w"].map((cat, i) => { const c = shuffle(R, D.filter((x) => x.cat === cat && x.lv === 2 && avail(x, date) && !dd.includes(x.id))); return `${c[0].id}|${date}:h${i}`; });
+    return ["y", "j", "w"].map((cat) => {
+      const pool = D.filter((x) => x.cat === cat && x.lv === 2 && avail(x, date) && !dd.includes(x.id));
+      const c = shuffle(R, pool.filter((x) => !avoid.includes(x.id)).length ? pool.filter((x) => !avoid.includes(x.id)) : pool); return c[0].id;
+    });
   }
+  function hardIds(date) {
+    if (date < HARD_FROM) return hardRaw(date, []);
+    if (HMEMO.has(date)) return HMEMO.get(date);
+    let k = prevDay(HARD_FROM), prev = hardRaw(k, []);
+    for (const [d, v] of HMEMO) if (d < date && d > k) { k = d; prev = v; }
+    while (k < date) { k = nextDay(k); prev = hardRaw(k, prev); HMEMO.set(k, prev); }
+    return prev;
+  }
+  function hardTags(date) { return hardIds(date).map((id, i) => `${id}|${date}:h${i}`); }
 
   const KIKI = { D, BY, CATS, LV, seedOf, rng, shuffle, make, dailyTags, hardTags, ofCat, share, avail, tagDate };
   if (typeof module !== "undefined" && module.exports) module.exports = KIKI; else root.KIKI = KIKI;

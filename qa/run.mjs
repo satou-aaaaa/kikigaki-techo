@@ -75,6 +75,9 @@ const addDay = (k, n) => new Date(Date.parse(k) + n * 864e5).toISOString().slice
   // 過去の日・先の日の問題が変わらない（データを足すときは最後に足す。shared-workflows game-dev.md F7）
   const snap = JSON.parse(readFileSync(path.join(root, "qa/daily-snapshot.json"), "utf8")), diff = Object.keys(snap).filter((k) => [...G.dailyTags(k), ...G.hardTags(k)].map((t) => t.split("|")[0]).join() !== snap[k]);
   check(`今日の5問・上級：qa/daily-snapshot.json の${Object.keys(snap).length}日分と同じ（データ・作り方を変えても過去の日が変わらない）`, diff.length === 0, diff.slice(0, 5).join(","));
+  // 2027-03-07 から：上級は、きのうの上級に出た正体を避ける（2027-03-06 までは qa/daily-snapshot.json が決めている）
+  let hrep = 0, hbad = 0; for (let i = 0; i < 365 * 3; i++) { const d = addDay("2027-03-07", i), a = G.hardTags(d).map((t) => t.split("|")[0]), b = G.hardTags(addDay(d, -1)).map((t) => t.split("|")[0]); hrep += a.filter((x) => b.includes(x)).length; if (a.length !== 3 || new Set(a).size !== 3) hbad++; }
+  check("上級：2027-03-07 から3年分、きのうの上級と同じ正体が1つも出ない（3つとも別の正体）", hrep === 0 && hbad === 0, `重なり ${hrep}・不正 ${hbad}`);
   // 始まりの日（2026-11-01）より前（端末の日付がずれているとき）も、となりの日と重ねない（2026-11-07 CodeRabbit：10/30 と 10/31 に同じ正体）
   let back = 0; for (let i = 1; i < 400; i++) { const a = G.dailyTags(addDay("2026-11-01", -i)).map((t) => t.split("|")[0]), b = G.dailyTags(addDay("2026-11-01", -i + 1)).map((t) => t.split("|")[0]); if (b.some((x) => a.includes(x))) back++; }
   check("今日の5問：始まりの日より前の400日も、となりの日と1つも重ならない", back === 0, back);
