@@ -185,9 +185,10 @@
   }
   function dailyTags(date) { return dailyIds(date).map((id, i) => `${id}|${date}:d${i}`); }
   // 上級の3問：むずかしいから、分野を1つずつ（今日の5問と重ねない）
-  // 2027-03-07 から：きのうの上級に出た正体も避ける（上級が前の日と同じ種類になりすぎない。それより前の日は変えない。
-  // qa/daily-snapshot.json が 2027-03-06 までを決めているため、その次の日から）
-  const HARD_FROM = "2027-03-07", HMEMO = new Map();
+  // 2026-12-28 から：きのうの上級に出た正体も避ける（上級が前の日と同じ種類になりすぎない。それより前の日は変えない。
+  // qa/daily-snapshot.json の 2026-12-27 までは作ったときのまま。12-28 以降の分は新しい決まりで作り直した。2026-12-26 に 2027-03-07 から 2026-12-28 へ早めた：
+  // 先の日の上級が前の日と同じ正体になる割合が 16% あった（game-fun 目安 15% 以下）ため）
+  const HARD_FROM = "2026-12-28", HMEMO = new Map();
   function hardRaw(date, avoid) {
     const dd = dailyTags(date).map((t) => t.split("|")[0]), R = rng(seedOf("hard:" + date));
     return ["y", "j", "w"].map((cat) => {
